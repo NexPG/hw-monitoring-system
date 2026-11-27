@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+env/
+.venv*/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Данные, модель и отчёты генерируются локально
+data/
+artifacts/
+*.db
+*.db-wal
+*.db-shm
+catboost_info/
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Логи
+*.log
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+
+# Локальные данные Grafana (если появятся при монтировании)
+monitoring/grafana/data/
+
+# ВАЖНО: docs/screenshots/ НЕ игнорируется — скриншоты нужны для README.
+# node_modules на случай frontend-экспериментов
+node_modules/

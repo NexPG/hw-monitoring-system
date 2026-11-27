@@ -1,0 +1,32 @@
+groups:
+  - name: hwm-model-quality
+    rules:
+      - alert: ModelF1Low
+        expr: hwm_f1 < 0.68
+        for: 10s
+        labels:
+          severity: critical
+          component: model
+        annotations:
+          summary: "F1 модели упал ниже порога"
+          description: "Текущий F1 = {{ $value | printf \"%.3f\" }}, порог 0.68. Проверьте дрифт и качество последнего батча."
+
+      - alert: DataDriftHigh
+        expr: hwm_drift_share > 0.30
+        for: 10s
+        labels:
+          severity: warning
+          component: data
+        annotations:
+          summary: "Высокая доля дрейфующих признаков"
+          description: "Доля признаков с дрифтом = {{ $value | printf \"%.0f%%\" }}, порог 30%. Посмотрите отчёт Evidently."
+
+      - alert: FairnessGapHigh
+        expr: hwm_dp_diff > 0.20
+        for: 10s
+        labels:
+          severity: warning
+          component: fairness
+        annotations:
+          summary: "Большой разрыв demographic parity по sex"
+          description: "DP diff = {{ $value | printf \"%.3f\" }}, порог 0.20."

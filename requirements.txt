@@ -1,0 +1,14 @@
+# Основные зависимости проекта.
+# pandas зафиксирован ниже 3.0: Evidently 0.7 использует удалённый в pandas 3 API.
+catboost==1.2.10
+scikit-learn==1.9.1
+pandas>=2.2,<3.0
+numpy>=1.26,<2.3
+scipy>=1.11,<2
+evidently==0.7.23
+fairlearn==0.15.0
+streamlit==1.67.0
+plotly>=5.20,<6
+requests>=2.31
+prometheus-client>=0.20
+pytest>=8

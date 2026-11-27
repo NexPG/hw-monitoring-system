@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hw-monitoring-system"
+version = "0.1.0"
+description = "Учебная система мониторинга ML-модели: CatBoost, Evidently, fairness, Prometheus"
+requires-python = ">=3.10"
+dependencies = [
+    "catboost>=1.2",
+    "scikit-learn>=1.4",
+    "pandas>=2.2,<3.0",
+    "numpy>=1.26,<2.3",
+    "scipy>=1.11",
+    "evidently>=0.6",
+    "fairlearn>=0.10",
+    "streamlit>=1.40",
+    "plotly>=5.20",
+    "requests>=2.31",
+    "prometheus-client>=0.20",
+]
+
+[project.scripts]
+hwm-train = "hwmon.train:main"
+hwm-simulate = "hwmon.simulate:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
