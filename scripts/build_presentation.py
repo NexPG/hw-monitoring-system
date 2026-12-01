@@ -279,27 +279,41 @@ text(
 card(slide, 0.8, 4.75, 3.7, 1.2, "Модель", "F1 0.715", "reference, CatBoost", TEAL, 25)
 card(slide, 4.75, 4.75, 3.7, 1.2, "Дрифт", "92%", "11 из 12 признаков", RED, 25)
 card(slide, 8.7, 4.75, 3.8, 1.2, "Алерты", "2 FIRING", "ModelF1Low · DataDriftHigh", ORANGE, 25)
-text(slide, "6 пунктов ТЗ · Streamlit + Grafana · воспроизводимый пайплайн", 0.8, 6.55, 11.8, 0.3, 12, False, RGBColor(148, 163, 184))
+text(slide, "Streamlit + Grafana · воспроизводимый пайплайн мониторинга", 0.8, 6.55, 11.8, 0.3, 12, False, RGBColor(148, 163, 184))
 
-# 2. Задание → решение
+# 2. Мониторинг на одном экране
 slide = blank(prs)
-kicker(slide, "Задание и результат")
-title(slide, "Что требовалось — и что реализовано", "Все шесть пунктов практического задания закрыты и подтверждены артефактами")
-task_rows = [
-    ("01", "Датасет", "Adult Income, ~48.8k строк, sex + age + income", "вместо credit-g"),
-    ("02", "Модель", "CatBoost + HalvingRandomSearchCV", "12 кандидатов, F1"),
-    ("03", "Дрифт", "age +5 и сдвиг доли классов до 5%", "4 фазы батчей"),
-    ("04", "Evidently", "DataDriftPreset + ValueDrift, HTML-отчёт", "11/12 признаков"),
-    ("05", "Fairness", "DP diff, EO diff, DI по sex", "Fairlearn"),
-    ("06", "Prometheus", "F1, дрифт, fairness → алерты", "2 FIRING"),
-]
-yy = 1.85
-for number, name, what, note in task_rows:
-    section_number(slide, number, name, 0.65, yy, 3.45, TEAL)
-    text(slide, what, 4.35, yy + 0.1, 4.8, 0.5, 11.5, False, SLATE)
-    text(slide, note, 9.25, yy + 0.1, 3.5, 0.5, 10.5, True, TEAL)
-    yy += 0.82
-text(slide, "Streamlit-дашборд · Grafana · PSI · DI · Model Card · Runbook · тесты", 0.65, 6.86, 11.9, 0.2, 9.5, False, MUTED)
+kicker(slide, "Мониторинг на одном экране")
+title(
+    slide,
+    "Всё, что происходит с моделью — на одном экране",
+    "Streamlit: история батчей, качество, дрифт, fairness и статусы алертов",
+)
+image_panel(
+    slide,
+    SHOTS / "01_streamlit_overview.png",
+    0.55,
+    1.75,
+    8.9,
+    4.95,
+    crop=(300, 250, 1600, 1000),
+)
+bullets(
+    slide,
+    [
+        "Фазы батчей и текущее состояние.",
+        "F1/ROC AUC против reference и порога.",
+        "Gauge F1 и дрифта.",
+        "11 из 12 признаков с дрифтом.",
+        "Два активных алерта в Prometheus.",
+    ],
+    9.7,
+    1.95,
+    3.15,
+    3.6,
+    10.8,
+)
+text(slide, "Скриншот: docs/screenshots/01_streamlit_overview.png", 0.55, 6.88, 8.5, 0.2, 8.5, False, MUTED)
 footer(slide, 2)
 
 # 3. Архитектура
@@ -349,7 +363,7 @@ footer(slide, 3)
 # 4. Данные и модель
 slide = blank(prs)
 kicker(slide, "Данные и модель")
-title(slide, "Adult Income + CatBoost + HalvingRandomSearchCV", "Датасет взят другой — задание допускает «например»; fairness по sex сохранён")
+title(slide, "Adult Income + CatBoost + HalvingRandomSearchCV", "Данные, признаки и честный reference-сплит для сравнения")
 bullets(
     slide,
     [
@@ -435,7 +449,7 @@ bullets(
         "Target drift по income: p = 5.4e-109.",
         "HTML-отчёт хранится в artifacts/reports и встроен в Streamlit.",
         "Сильнее всего: relationship, marital-status, age, occupation.",
-        "p-value — значимость; PSI — размер эффекта. Это разные вопросы.",
+        "p-value — значимость; PSI — размер эффекта. Это разные вещи.",
     ],
     0.65,
     1.95,
@@ -472,31 +486,7 @@ image_panel(slide, SHOTS / "04_streamlit_fairness.png", 5.8, 3.1, 6.95, 3.4, cro
 text(slide, "0.8 — учебный ориентир, не универсальный правовой порог.", 0.65, 6.5, 12.0, 0.3, 10, False, MUTED)
 footer(slide, 7)
 
-# 8. Streamlit dashboard
-slide = blank(prs)
-kicker(slide, "Streamlit")
-title(slide, "Дашборд: история, качество, дрифт и триггеры", "Один экран для разбора инцидента и демонстрации")
-image_panel(slide, SHOTS / "01_streamlit_overview.png", 0.55, 1.78, 8.35, 5.05, crop=(300, 80, 1600, 1200))
-bullets(
-    slide,
-    [
-        "Фазы и текущий батч.",
-        "KPI и баннер триггеров.",
-        "F1/ROC + reference и порог.",
-        "Gauge F1 и дрифта.",
-        "Дрифт по батчам.",
-        "Вкладки: обзор, дрифт, fairness, триггеры, модель.",
-    ],
-    9.15,
-    1.95,
-    3.55,
-    3.9,
-    10.8,
-)
-text(slide, "Скриншот: docs/screenshots/01_streamlit_overview.png", 0.55, 6.85, 8.2, 0.2, 8.5, False, MUTED)
-footer(slide, 8)
-
-# 9. PSI
+# 8. PSI
 slide = blank(prs)
 kicker(slide, "Effect size")
 title(slide, "Top-5 PSI: почему p-value недостаточно", "На одном и том же батче Evidently видит 92% дрифта, а PSI — сильный сдвиг только у age")
@@ -516,9 +506,9 @@ bullets(
     12,
 )
 text(slide, "Практический вывод: не приравнивать статистическую значимость к необходимости переобучения.", 0.55, 6.9, 12.0, 0.2, 10, False, MUTED)
-footer(slide, 9)
+footer(slide, 8)
 
-# 10. Prometheus + Grafana
+# 9. Prometheus + Grafana
 slide = blank(prs)
 kicker(slide, "Prometheus + Grafana")
 title(slide, "Метрики, тренды и триггеры — в одном месте", "Pushgateway → Prometheus (scrape 5s) → Grafana; правила пересчитываются каждые 5s")
@@ -538,9 +528,9 @@ bullets(
     10.8,
 )
 text(slide, "Скриншоты: docs/screenshots/07_grafana_top.png · 08_grafana_lower.png", 0.55, 6.65, 9.0, 0.2, 8.5, False, MUTED)
-footer(slide, 10)
+footer(slide, 9)
 
-# 11. Триггеры
+# 10. Триггеры
 slide = blank(prs)
 kicker(slide, "Триггеры")
 title(slide, "Что именно сработало", "4 срабатывания правил в финальном прогоне; 2 активных алерта в Prometheus")
@@ -565,9 +555,9 @@ text(slide, "2 алерта", 7.95, 4.45, 4.7, 0.35, 18, True, RED)
 text(slide, "ModelF1Low · DataDriftHigh", 7.95, 4.82, 4.7, 0.3, 11, True, SLATE)
 text(slide, "FairnessGapHigh — OK", 7.95, 5.15, 4.7, 0.3, 11, True, GREEN)
 text(slide, "Автоматического переобучения нет: алерты только сигнализируют.", 7.95, 5.65, 4.7, 0.65, 10.5, False, MUTED)
-footer(slide, 11)
+footer(slide, 10)
 
-# 12. Результаты
+# 11. Результаты
 slide = blank(prs)
 kicker(slide, "Результаты")
 title(slide, "Что показывают цифры", "Чистый батч — норма; сдвиг классов — деградация; accuracy при этом вводит в заблуждение")
@@ -601,41 +591,9 @@ bullets(
     1.75,
     12.5,
 )
-footer(slide, 12)
+footer(slide, 11)
 
-# 13. Соответствие
-slide = blank(prs)
-kicker(slide, "Соответствие")
-title(slide, "Требования ТЗ и рекомендации из презентации", "Все шесть пунктов закрыты; дополнительные практики тоже внедрены")
-table(
-    slide,
-    [
-        ["Требование", "Статус", "Артефакт"],
-        ["Датасет", "✓", "Adult Income, data.py"],
-        ["CatBoost + Halving", "✓", "train.py, Model tab"],
-        ["Дрифт age +5 / классы", "✓", "simulate.py, 4 фазы"],
-        ["Evidently → дрифт", "✓", "02_streamlit_drift.png"],
-        ["Fairness по sex", "✓", "04_streamlit_fairness.png"],
-        ["F1 → Prometheus → алерт", "✓", "09_prometheus_alerts.png"],
-        ["Top-5 PSI", "✓", "10_streamlit_overview_lower.png"],
-        ["DI для protected attribute", "✓", "Fairness tab"],
-        ["Model Card + Runbook", "✓", "docs/MODEL_CARD.md, docs/RUNBOOK.md"],
-    ],
-    0.7,
-    1.85,
-    7.6,
-    4.3,
-    [3.2, 0.9, 3.5],
-    10.8,
-    first_col_bold=True,
-)
-card(slide, 8.75, 1.9, 3.85, 1.1, "Итог", "6 / 6", "пунктов ТЗ", GREEN, 27)
-card(slide, 8.75, 3.2, 3.85, 1.1, "Проверки", "7 passed", "unit-тесты", BLUE, 24)
-card(slide, 8.75, 4.5, 3.85, 1.1, "Демо", "4 батча", "clean → combined", TEAL, 24)
-text(slide, "Скриншоты и README доступны в репозитории; сервисы воспроизводятся одной командой.", 0.7, 6.45, 11.9, 0.3, 10.5, False, MUTED)
-footer(slide, 13)
-
-# 14. Ограничения и развитие
+# 12. Ограничения и развитие
 slide = blank(prs)
 kicker(slide, "Ограничения и развитие")
 title(slide, "Что честно указать в выводах", "Учебный проект показывает механику, но не заменяет production-процесс")
@@ -677,17 +635,17 @@ for number, name, caption in route:
 
 text(slide, "Главный результат: система не «красит графики», а доводит сигнал до проверяемого решения.", 0.7, 5.85, 11.9, 0.4, 13.5, True, TEAL)
 text(slide, "Следующий уровень зрелости — Model Card, Runbook и утверждённый регламент переобучения; они уже добавлены в docs/.", 0.7, 6.35, 11.9, 0.35, 10.5, False, MUTED)
-footer(slide, 14)
+footer(slide, 12)
 
-# 15. Финал
+# 13. Финал
 slide = blank(prs)
 bg(slide, NAVY)
 accent = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(0.12), Inches(SH))
 accent.fill.solid()
 accent.fill.fore_color.rgb = TEAL
 accent.line.fill.background()
-text(slide, "СПАСИБО ЗА ВНИМАНИЕ", 0.8, 0.9, 11.8, 0.35, 12, True, RGBColor(94, 234, 212))
-text(slide, "Вопросы?", 0.8, 1.5, 11.5, 1.0, 44, True, WHITE)
+text(slide, "МАТЕРИАЛЫ ПРОЕКТА", 0.8, 0.9, 11.8, 0.35, 12, True, RGBColor(94, 234, 212))
+text(slide, "Проект и ссылки", 0.8, 1.5, 11.5, 1.0, 40, True, WHITE)
 text(
     slide,
     "GitHub: github.com/NexPG/hw-monitoring-system\n"
@@ -726,7 +684,7 @@ bullets(
     11.5,
     RGBColor(226, 232, 240),
 )
-footer(slide, 15, dark=True)
+footer(slide, 13, dark=True)
 
 prs.save(OUT)
 print(f"saved: {OUT}")
