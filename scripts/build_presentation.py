@@ -313,7 +313,7 @@ bullets(
     3.6,
     10.8,
 )
-text(slide, "Скриншот: docs/screenshots/01_streamlit_overview.png", 0.55, 6.88, 8.5, 0.2, 8.5, False, MUTED)
+text(slide, "Streamlit: история и разбор инцидента", 0.55, 6.88, 8.5, 0.2, 8.5, False, MUTED)
 footer(slide, 2)
 
 # 3. Что реализовано
@@ -572,7 +572,7 @@ bullets(
     3.5,
     10.8,
 )
-text(slide, "Скриншоты: docs/screenshots/07_grafana_top.png · 08_grafana_lower.png", 0.55, 6.65, 9.0, 0.2, 8.5, False, MUTED)
+text(slide, "Grafana: триггеры, метрики и текущая фаза", 0.55, 6.65, 9.0, 0.2, 8.5, False, MUTED)
 footer(slide, 10)
 
 # 10. Триггеры

@@ -131,6 +131,8 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 
 Скриншоты сняты на демонстрационном состоянии: последний батч —
 `combined`, F1 = 0.521, дрифт = 92%, два алерта в статусе `FIRING`.
+Отдельно показаны чистый батч и сдвиг `age`, чтобы был виден контраст
+«норма → дрифт».
 
 ### Streamlit: обзор
 
@@ -166,6 +168,36 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 PSI здесь важен как **размер эффекта**: p-value Evidently показывает
 статистическую значимость, а PSI — величину сдвига. На больших батчах
 p-value ловит даже маленькие отличия.
+
+### Streamlit: чистый батч
+
+[![Streamlit — чистый батч](docs/screenshots/11_clean_overview.png)](docs/screenshots/11_clean_overview.png)
+
+Что показано:
+
+- F1 = 0.717, ROC AUC = 0.932, дрифт = 0%, target drift — нет;
+- positive rate 24.1% — как в reference;
+- зелёный баннер «Все триггеры в норме»;
+- ни одного активного алерта в Prometheus.
+
+Это базовая точка: модель работает штатно, мониторинг молчит.
+
+### Streamlit: сдвиг age +5
+
+[![Streamlit — age shift](docs/screenshots/12_age_shift_overview.png)](docs/screenshots/12_age_shift_overview.png)
+
+[![Streamlit — age shift, PSI и распределение](docs/screenshots/13_age_shift_lower.png)](docs/screenshots/13_age_shift_lower.png)
+
+Что показано:
+
+- возраст сдвинут на +5 лет: среднее 38.5 → 43.5;
+- дрифт 25% признаков, target drift — нет;
+- PSI для `age` = 0.293 (> 0.25) — сильный сдвиг;
+- F1 почти не изменился (0.709), алерты не сработали.
+
+Это важный вывод: **дрифт признака не всегда означает деградацию
+качества**. Мониторинг фиксирует изменение, а решение о реакции
+принимается отдельно.
 
 ### Streamlit: дрифт и Evidently
 
