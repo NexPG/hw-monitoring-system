@@ -10,6 +10,7 @@ import pandas as pd
 from hwmon.drift import apply_drift
 from hwmon.fairness import compute_fairness
 from hwmon.model import CatBoostModel
+from hwmon.psi import compute_psi
 from hwmon.store import (
     clear_batches,
     fetch_batches,
@@ -60,6 +61,25 @@ def test_fairness_groups_and_gaps():
     assert set(group["sex"] for group in result["groups"]) == {"Male", "Female"}
     assert 0.0 <= result["dp_diff"] <= 1.0
     assert 0.0 <= result["eo_diff"] <= 1.0
+
+
+def test_psi_detects_shift_and_zero_for_same_data():
+    rng = np.random.default_rng(3)
+    reference = pd.DataFrame(
+        {
+            "age": rng.normal(40, 7, 1000),
+            "sex": rng.choice(["Male", "Female"], 1000),
+        }
+    )
+    same = reference.copy()
+    shifted = reference.copy()
+    shifted["age"] = shifted["age"] + 10
+
+    same_psi = compute_psi(reference, same).set_index("feature")["psi"]
+    shifted_psi = compute_psi(reference, shifted).set_index("feature")["psi"]
+
+    assert same_psi["age"] < 1e-3
+    assert shifted_psi["age"] > 0.1
 
 
 def test_wrapper_is_cloneable():

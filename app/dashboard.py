@@ -35,6 +35,7 @@ from hwmon.config import (  # noqa: E402
     REPORT_DIR,
     TARGET_COL,
 )
+from hwmon.psi import compute_psi  # noqa: E402
 from hwmon.simulate import reset_simulation, run_batch  # noqa: E402
 
 st.set_page_config(
@@ -339,6 +340,41 @@ def make_positive_rate_figure(df: pd.DataFrame, reference_rate: Optional[float])
     fig.update_yaxes(range=[0, 1], tickformat=".0%")
     fig.update_xaxes(dtick=1)
     return chart_layout(fig, "Сдвиг таргета: доля positive", 330)
+
+
+def make_psi_figure(psi_df: pd.DataFrame) -> go.Figure:
+    top = psi_df.head(5).iloc[::-1].copy()
+    colors = [
+        "#dc2626" if value >= 0.25 else "#f59e0b" if value >= 0.10 else "#16a34a"
+        for value in top["psi"]
+    ]
+    fig = go.Figure(
+        go.Bar(
+            x=top["psi"],
+            y=top["feature"],
+            orientation="h",
+            marker_color=colors,
+            text=top["psi"].map(lambda value: f"{value:.3f}"),
+            textposition="outside",
+        )
+    )
+    fig.add_vline(
+        x=0.10,
+        line_dash="dot",
+        line_color="#f59e0b",
+        annotation_text="0.10",
+        annotation_position="top",
+    )
+    fig.add_vline(
+        x=0.25,
+        line_dash="dash",
+        line_color="#dc2626",
+        annotation_text="0.25",
+        annotation_position="top",
+    )
+    upper = max(0.30, float(top["psi"].max()) * 1.18)
+    fig.update_xaxes(title_text="PSI (больше = сильнее сдвиг)", range=[0, upper])
+    return chart_layout(fig, "Top-5 PSI: стабильность признаков", 320, show_legend=False)
 
 
 def make_gauge(
@@ -716,6 +752,11 @@ tab_overview, tab_drift, tab_fairness, tab_alerts, tab_model = st.tabs(
 df_batches = pd.DataFrame(batches)
 batch_df = load_batch_snapshot(int(latest["batch_id"]))
 reference_df = load_reference()
+psi_df = (
+    compute_psi(reference_df, batch_df, data_module.FEATURE_COLS)
+    if batch_df is not None
+    else None
+)
 
 # ---------------------------------------------------------------------------
 # Обзор
@@ -768,6 +809,33 @@ with tab_overview:
             "Красные вертикальные полосы на графиках — батчи со сдвигом таргета."
         )
 
+    if psi_df is not None and not psi_df.empty:
+        st.markdown('<div class="hwm-section">Top-5 PSI</div>', unsafe_allow_html=True)
+        psi_left, psi_right = st.columns([1.35, 1])
+        with psi_left:
+            st.plotly_chart(
+                make_psi_figure(psi_df),
+                width="stretch",
+                config={"displayModeBar": False},
+            )
+        with psi_right:
+            psi_view = psi_df.head(5).rename(
+                columns={"feature": "Признак", "psi": "PSI"}
+            )
+            st.dataframe(
+                psi_view,
+                hide_index=True,
+                width="stretch",
+                column_config={
+                    "PSI": st.column_config.NumberColumn(format="%.3f")
+                },
+            )
+            st.caption(
+                "PSI — дополнительный показатель стабильности: < 0.10 — норма, "
+                "0.10–0.25 — умеренный сдвиг, > 0.25 — сильный. Считается по "
+                "децилям reference для чисел и по долям категорий."
+            )
+
     left, right = st.columns(2)
     with left:
         st.plotly_chart(
@@ -785,7 +853,7 @@ with tab_overview:
         else:
             st.info("Снимок батча не найден — пересоздайте батчи.")
 
-    left, right = st.columns([1, 2])
+    left, right = st.columns([1, 1.2])
     with left:
         if batch_df is not None:
             st.plotly_chart(
@@ -793,32 +861,42 @@ with tab_overview:
                 width="stretch",
                 config={"displayModeBar": False},
             )
+        else:
+            st.info("Снимок батча не найден — пересоздайте батчи.")
     with right:
-        st.markdown("#### Все батчи")
-        view = df_batches.copy()
-        view["Фаза"] = view["phase"].map(phase_label)
-        view["F1"] = view["f1"]
-        view["ROC AUC"] = view["roc_auc"]
-        view["Дрифт"] = view["drift_share"]
-        view["Positive"] = view["positive_rate"] * 100
-        view["DP diff"] = view["dp_diff"]
-        view["EO diff"] = view["eo_diff"]
-        view["Батч"] = view["batch_id"]
-        view["Создан"] = pd.to_datetime(view["created_at"]).dt.strftime("%d.%m %H:%M:%S")
-        st.dataframe(
-            view[["Батч", "Фаза", "Positive", "F1", "ROC AUC", "Дрифт", "DP diff", "EO diff", "Создан"]],
-            hide_index=True,
-            width="stretch",
-            height=300,
-            column_config={
-                "Positive": st.column_config.NumberColumn(format="%.1f%%"),
-                "F1": st.column_config.NumberColumn(format="%.3f"),
-                "ROC AUC": st.column_config.NumberColumn(format="%.3f"),
-                "Дрифт": st.column_config.NumberColumn(format="%.0f%%"),
-                "DP diff": st.column_config.NumberColumn(format="%.3f"),
-                "EO diff": st.column_config.NumberColumn(format="%.3f"),
-            },
+        st.markdown("#### Почему accuracy обманчива")
+        st.markdown(
+            "На `label_shift` доля `>50K` падает до 5%, accuracy вырастает "
+            "до 93.7%, но F1 падает до 0.505: модель почти всё относит "
+            "к «нет дохода». Поэтому мониторим F1, а не accuracy."
         )
+        st.caption(
+            "PSI показывает силу сдвига, p-value Evidently — статистическую "
+            "значимость. На больших батчах p-value ловит даже маленькие "
+            "отличия, поэтому смотрим на оба показателя."
+        )
+
+    st.markdown("#### Все батчи")
+    view = df_batches.copy()
+    view["Фаза"] = view["phase"].map(phase_label)
+    view["F1"] = view["f1"]
+    view["Дрифт"] = view["drift_share"] * 100
+    view["Positive"] = view["positive_rate"] * 100
+    view["DP diff"] = view["dp_diff"]
+    view["Батч"] = view["batch_id"]
+    view["Создан"] = pd.to_datetime(view["created_at"]).dt.strftime("%d.%m %H:%M:%S")
+    st.dataframe(
+        view[["Батч", "Фаза", "Positive", "F1", "Дрифт", "DP diff", "Создан"]],
+        hide_index=True,
+        width="stretch",
+        height=260,
+        column_config={
+            "Positive": st.column_config.NumberColumn(format="%.1f%%"),
+            "F1": st.column_config.NumberColumn(format="%.3f"),
+            "Дрифт": st.column_config.NumberColumn(format="%.0f%%"),
+            "DP diff": st.column_config.NumberColumn(format="%.3f"),
+        },
+    )
 
 # ---------------------------------------------------------------------------
 # Дрифт
@@ -941,7 +1019,11 @@ with tab_fairness:
     if groups.empty:
         st.warning("Нет fairness-метрик для последнего батча.")
     else:
-        m1, m2, m3 = st.columns(3)
+        selection = groups.set_index("sex")["selection_rate"].astype(float)
+        di_ratio = (
+            float(selection.min() / selection.max()) if selection.max() > 0 else 1.0
+        )
+        m1, m2, m3, m4 = st.columns(4)
         with m1:
             kpi_card(
                 "Demographic parity diff",
@@ -957,6 +1039,13 @@ with tab_fairness:
                 "warn" if latest["eo_diff"] > 0.1 else "ok",
             )
         with m3:
+            kpi_card(
+                "Disparate Impact",
+                fmt(di_ratio),
+                "min/max selection rate; 0.8 — учебный порог",
+                "warn" if di_ratio < 0.8 else "ok",
+            )
+        with m4:
             female = groups[groups["sex"] == "Female"]
             male = groups[groups["sex"] == "Male"]
             kpi_card(
@@ -991,8 +1080,11 @@ with tab_fairness:
             )
             st.caption(
                 "**DP diff** — максимальная разница в доле положительных предсказаний. "
-                "**EO diff** — максимальный разрыв TPR/FPR. В Adult Income модель "
-                "заметно реже предсказывает `>50K` для Female."
+                "**EO diff** — максимальный разрыв TPR/FPR. **DI** — отношение "
+                "минимальной и максимальной долей решений: < 0.8 в зарубежной "
+                "практике считается признаком disparate impact, но это не "
+                "универсальный правовой порог. В Adult Income модель заметно реже "
+                "предсказывает `>50K` для Female."
             )
         with right:
             st.plotly_chart(

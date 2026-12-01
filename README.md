@@ -49,6 +49,7 @@ src/hwmon/
   model.py                        sklearn-совместимая обёртка CatBoost
   train.py                        CatBoost + HalvingRandomSearchCV
   drift.py                        симуляция дрифта + Evidently
+  psi.py                          Top-5 PSI (стабильность распределений)
   fairness.py                     Fairlearn-метрики по sex
   simulate.py                     обработка одного батча
   store.py                        SQLite-хранилище
@@ -57,7 +58,10 @@ monitoring/
   prometheus/                     конфиг и правила алертов
   grafana/                        provisioning + JSON-дашборд
 docker-compose.yml                Prometheus + Pushgateway + Grafana
-tests/                            unit-тесты на дрифт, fairness, хранилище
+docs/MODEL_CARD.md                паспорт модели
+docs/RUNBOOK.md                   регламент реакции на алерты
+docs/HW_Monitoring_Presentation.pptx  презентация проекта
+tests/                            unit-тесты на дрифт, PSI, fairness, хранилище
 ```
 
 ## Быстрый старт (Windows / PowerShell)
@@ -102,13 +106,13 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 ### Streamlit (http://localhost:8501)
 
 - **Обзор** — таймлайн фаз, KPI с цветовыми статусами, F1/ROC AUC по батчам,
-  gauge-индикаторы F1 и дрифта, доля positive, распределение `age`
-  в reference и текущем батче, таблица всех батчей.
+  gauge-индикаторы F1 и дрифта, Top-5 PSI, доля positive, распределение
+  `age` в reference и текущем батче, таблица всех батчей.
 - **Дрифт** — сколько признаков поехало, p-value таргета, сила дрифта
   по признакам, выбор любого признака и сравнение его распределения
   reference/current, встроенный HTML-отчёт Evidently.
-- **Fairness** — DP diff, EO diff, метрики по Female/Male, сравнение групп
-  и динамика разрывов по батчам.
+- **Fairness** — DP diff, EO diff, DI, метрики по Female/Male, сравнение
+  групп и динамика разрывов по батчам.
 - **Триггеры** — статусы трёх правил, живое состояние алертов в Prometheus,
   heatmap срабатываний по каждому батчу, PromQL и ссылки на сервисы.
 - **Модель** — метрики обучения, лучшие гиперпараметры, топ кандидатов
@@ -147,6 +151,22 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 сдвига классов падает до ≈ 0.505–0.521, а Evidently фиксирует дрифт у
 11 из 12 признаков.
 
+### Streamlit: обзор, нижняя часть — PSI и распределения
+
+[![Streamlit — PSI и распределения](docs/screenshots/10_streamlit_overview_lower.png)](docs/screenshots/10_streamlit_overview_lower.png)
+
+Что показано:
+
+- **Top-5 PSI**: `age` = 0.269 (сильный сдвиг), остальные признаки < 0.10;
+- положительный класс: reference 23.9% → текущий 5.0%;
+- гистограмма возраста: reference 38.5 → текущий 42.0 (+3.5 года);
+- пояснение, почему accuracy обманчива при дисбалансе;
+- полная таблица батчей.
+
+PSI здесь важен как **размер эффекта**: p-value Evidently показывает
+статистическую значимость, а PSI — величину сдвига. На больших батчах
+p-value ловит даже маленькие отличия.
+
 ### Streamlit: дрифт и Evidently
 
 [![Streamlit — дрифт](docs/screenshots/02_streamlit_drift.png)](docs/screenshots/02_streamlit_drift.png)
@@ -174,14 +194,15 @@ reference/current и статистическими тестами. Отчёт �
 
 Что показано:
 
-- DP diff = 0.090, EO diff = 0.100;
+- DP diff = 0.090, EO diff = 0.100, DI = 0.210;
 - размеры групп Female / Male = 880 / 1620;
 - метрики по группам: selection rate (0.024 против 0.114), TPR, F1;
 - наглядное сравнение Female/Male по selection rate, TPR и F1;
 - динамика DP/EO по батчам с линией порога 0.20.
 
-Видно, что модель заметно реже предсказывает `>50K` для Female —
-это известный дисбаланс Adult Income, а не случайная ошибка.
+DI < 0.8 — учебный ориентир disparate impact, а не универсальный
+правовой порог. Видно, что модель заметно реже предсказывает `>50K`
+для Female — это известный дисбаланс Adult Income.
 
 ### Streamlit: триггеры
 
@@ -235,6 +256,17 @@ p-value таргета, падение F1 относительно reference, н
 в статусе `FIRING`, `FairnessGapHigh` — `INACTIVE`. Это финальное
 подтверждение пункта ТЗ «экспортировать F1 в Prometheus → настроить алерт».
 
+## Презентация
+
+[![Презентация проекта](docs/screenshots/01_streamlit_overview.png)](docs/HW_Monitoring_Presentation.pptx)
+
+Готовая презентация: **[docs/HW_Monitoring_Presentation.pptx](docs/HW_Monitoring_Presentation.pptx)**
+
+15 слайдов: задание и результат, архитектура, данные и модель, симуляция
+дрифта, Evidently, fairness, Streamlit, PSI vs p-value, Prometheus/Grafana,
+триггеры, результаты, соответствие требованиям, ограничения и следующие шаги.
+Собирается скриптом `scripts/build_presentation.py`.
+
 ## Чек-лист сдачи
 
 | № | Требование | Статус | Где посмотреть |
@@ -247,10 +279,24 @@ p-value таргета, падение F1 относительно reference, н
 | 05 | Посчитать fairness по `sex` | ✅ DP diff / EO diff и метрики по группам | `04_streamlit_fairness.png` |
 | 06 | Экспортировать F1 в Prometheus | ✅ Pushgateway → Prometheus | `05_streamlit_triggers.png`, `07_grafana_top.png` |
 | 06 | Настроить алерт | ✅ `ModelF1Low`, `DataDriftHigh`, `FairnessGapHigh` | `09_prometheus_alerts.png` |
+| Доп. | Top-5 PSI | ✅ размер эффекта, а не только p-value | `10_streamlit_overview_lower.png` |
+| Доп. | Disparate Impact (DI) | ✅ отношение selection rate по группам | `04_streamlit_fairness.png` |
+| Доп. | Model Card + Runbook | ✅ паспорт модели и регламент реакции | `docs/MODEL_CARD.md`, `docs/RUNBOOK.md` |
+| Доп. | Презентация | ✅ 15 слайдов | `docs/HW_Monitoring_Presentation.pptx` |
 
 Все шесть пунктов задания выполнены. Дополнительно сделаны Streamlit- и
 Grafana-дашборды, heatmap триггеров, сравнение reference/current,
-live-статусы Prometheus и unit-тесты.
+Top-5 PSI, DI, live-статусы Prometheus, Model Card, Runbook и unit-тесты.
+
+## Документация
+
+- [Model Card](docs/MODEL_CARD.md) — назначение, данные, качество,
+  ограничения, fairness и политика мониторинга.
+- [Runbook](docs/RUNBOOK.md) — что делать при `ModelF1Low`,
+  `DataDriftHigh` и `FairnessGapHigh`.
+- [Презентация](docs/HW_Monitoring_Presentation.pptx) — 15 слайдов
+  с архитектурой, скриншотами и результатами.
+- [README](README.md) — запуск, метрики, пороги и скриншоты.
 
 ## Как воспроизвести дрифт и алерт
 
@@ -370,6 +416,7 @@ Pushgateway хранит только последнее значение, по�
 | `__pycache__/`, `*.egg-info/`, `.pytest_cache/` | кэш Python и сборки |
 | `.env`, `.streamlit/secrets.toml` | секреты и локальные настройки |
 | `*.log`, `.idea/`, `.vscode/`, `Thumbs.db` | логи и файлы IDE/ОС |
+| `docs/private/` | личные/справочные материалы, включая `Преза_23.11.pdf` |
 
 В репозиторий **попадают**: исходники `src/`, дашборд `app/`, конфиги
 Prometheus/Grafana, Docker Compose, тесты, README и скриншоты
