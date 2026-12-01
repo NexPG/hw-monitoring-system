@@ -262,9 +262,9 @@ p-value таргета, падение F1 относительно reference, н
 
 Готовая презентация: **[docs/HW_Monitoring_Presentation.pptx](docs/HW_Monitoring_Presentation.pptx)**
 
-13 слайдов: мониторинг на одном экране, архитектура, данные и модель,
-симуляция дрифта, Evidently, fairness, PSI vs p-value, Prometheus/Grafana,
-триггеры, результаты, ограничения и ссылки.
+14 слайдов: мониторинг на одном экране, что реализовано, архитектура,
+данные и модель, симуляция дрифта, Evidently, fairness, PSI vs p-value,
+Prometheus/Grafana, триггеры, результаты, ограничения и ссылки.
 Собирается скриптом `scripts/build_presentation.py`.
 
 ## Чек-лист сдачи
@@ -282,7 +282,7 @@ p-value таргета, падение F1 относительно reference, н
 | Доп. | Top-5 PSI | ✅ размер эффекта, а не только p-value | `10_streamlit_overview_lower.png` |
 | Доп. | Disparate Impact (DI) | ✅ отношение selection rate по группам | `04_streamlit_fairness.png` |
 | Доп. | Model Card + Runbook | ✅ паспорт модели и регламент реакции | `docs/MODEL_CARD.md`, `docs/RUNBOOK.md` |
-| Доп. | Презентация | ✅ 13 слайдов | `docs/HW_Monitoring_Presentation.pptx` |
+| Доп. | Презентация | ✅ 14 слайдов | `docs/HW_Monitoring_Presentation.pptx` |
 
 Все шесть пунктов задания выполнены. Дополнительно сделаны Streamlit- и
 Grafana-дашборды, heatmap триггеров, сравнение reference/current,
@@ -294,7 +294,7 @@ Top-5 PSI, DI, live-статусы Prometheus, Model Card, Runbook и unit-те�
   ограничения, fairness и политика мониторинга.
 - [Runbook](docs/RUNBOOK.md) — что делать при `ModelF1Low`,
   `DataDriftHigh` и `FairnessGapHigh`.
-- [Презентация](docs/HW_Monitoring_Presentation.pptx) — 13 слайдов
+- [Презентация](docs/HW_Monitoring_Presentation.pptx) — 14 слайдов
   с архитектурой, скриншотами и результатами.
 - [README](README.md) — запуск, метрики, пороги и скриншоты.
 

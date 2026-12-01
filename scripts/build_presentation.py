@@ -316,7 +316,52 @@ bullets(
 text(slide, "Скриншот: docs/screenshots/01_streamlit_overview.png", 0.55, 6.88, 8.5, 0.2, 8.5, False, MUTED)
 footer(slide, 2)
 
-# 3. Архитектура
+# 3. Что реализовано
+slide = blank(prs)
+kicker(slide, "Что реализовано")
+title(
+    slide,
+    "Система мониторинга в шести блоках",
+    "Данные, модель, проверки и observability связаны в один воспроизводимый пайплайн",
+)
+features = [
+    ("Данные и модель", "F1 0.715", "Adult Income · CatBoost · Halving", TEAL),
+    ("Симуляция дрифта", "4 фазы", "clean · age · label · combined", ORANGE),
+    ("Evidently", "11 / 12", "признаков с дрифтом + target drift", RED),
+    ("Fairness", "DP 0.090", "EO 0.100 · DI 0.210", PURPLE),
+    ("PSI", "age 0.269", "Top-5, размер эффекта", BLUE),
+    ("Prometheus / Grafana", "2 FIRING", "3 правила, история, триггеры", GREEN),
+]
+positions = [(0.65, 1.85), (4.75, 1.85), (8.85, 1.85), (0.65, 3.5), (4.75, 3.5), (8.85, 3.5)]
+for (name, value, caption, color), (x, y) in zip(features, positions):
+    card(slide, x, y, 3.8, 1.4, name, value, caption, color, 20)
+text(
+    slide,
+    "Streamlit — история и разбор инцидента · Grafana — live-метрики · SQLite — воспроизводимость проверок",
+    0.65,
+    5.45,
+    12.0,
+    0.35,
+    12,
+    True,
+    SLATE,
+)
+bullets(
+    slide,
+    [
+        "4 батча: чистый, сдвиг возраста, сдвиг классов, комбинированный.",
+        "7 unit-тестов: дрифт, PSI, fairness, хранилище, CatBoost-обёртка.",
+        "Model Card и Runbook описывают ограничения и реакцию на алерты.",
+    ],
+    0.65,
+    5.95,
+    12.0,
+    1.0,
+    10.5,
+)
+footer(slide, 3)
+
+# 4. Архитектура
 slide = blank(prs)
 kicker(slide, "Архитектура")
 title(slide, "Как устроена система мониторинга", "Поток данных, расчёт проверок, хранение и уведомления разделены")
@@ -358,7 +403,7 @@ bullets(
     14.5,
 )
 text(slide, "Ключевой принцип: сигнал → проверка → решение, а не «переобучить на всякий случай»", 0.8, 6.3, 11.7, 0.35, 12, True, TEAL)
-footer(slide, 3)
+footer(slide, 4)
 
 # 4. Данные и модель
 slide = blank(prs)
@@ -396,7 +441,7 @@ bullets(
     11.5,
 )
 text(slide, "Модель обучена на исторических данных 1994 года — это ограничение кейса, а не production-системы.", 0.7, 6.45, 12.0, 0.3, 10.5, False, MUTED)
-footer(slide, 4)
+footer(slide, 5)
 
 # 5. Дрифт
 slide = blank(prs)
@@ -436,7 +481,7 @@ table(
     12,
 )
 text(slide, "age_shift почти не роняет F1 — ковариатный сдвиг не всегда равен деградации качества.", 0.7, 6.15, 11.9, 0.3, 12, False, MUTED)
-footer(slide, 5)
+footer(slide, 6)
 
 # 6. Evidently
 slide = blank(prs)
@@ -459,7 +504,7 @@ bullets(
 )
 image_panel(slide, SHOTS / "02_streamlit_drift.png", 5.1, 1.82, 7.6, 4.55, crop=(300, 70, 1600, 1150))
 text(slide, "Вывод: статистически значимый сдвиг есть, но интерпретация требует размера эффекта и бизнес-контекста.", 0.65, 6.35, 12.0, 0.3, 11, False, MUTED)
-footer(slide, 6)
+footer(slide, 7)
 
 # 7. Fairness
 slide = blank(prs)
@@ -484,7 +529,7 @@ bullets(
 )
 image_panel(slide, SHOTS / "04_streamlit_fairness.png", 5.8, 3.1, 6.95, 3.4, crop=(300, 420, 1600, 1100))
 text(slide, "0.8 — учебный ориентир, не универсальный правовой порог.", 0.65, 6.5, 12.0, 0.3, 10, False, MUTED)
-footer(slide, 7)
+footer(slide, 8)
 
 # 8. PSI
 slide = blank(prs)
@@ -506,7 +551,7 @@ bullets(
     12,
 )
 text(slide, "Практический вывод: не приравнивать статистическую значимость к необходимости переобучения.", 0.55, 6.9, 12.0, 0.2, 10, False, MUTED)
-footer(slide, 8)
+footer(slide, 9)
 
 # 9. Prometheus + Grafana
 slide = blank(prs)
@@ -528,7 +573,7 @@ bullets(
     10.8,
 )
 text(slide, "Скриншоты: docs/screenshots/07_grafana_top.png · 08_grafana_lower.png", 0.55, 6.65, 9.0, 0.2, 8.5, False, MUTED)
-footer(slide, 9)
+footer(slide, 10)
 
 # 10. Триггеры
 slide = blank(prs)
@@ -555,7 +600,7 @@ text(slide, "2 алерта", 7.95, 4.45, 4.7, 0.35, 18, True, RED)
 text(slide, "ModelF1Low · DataDriftHigh", 7.95, 4.82, 4.7, 0.3, 11, True, SLATE)
 text(slide, "FairnessGapHigh — OK", 7.95, 5.15, 4.7, 0.3, 11, True, GREEN)
 text(slide, "Автоматического переобучения нет: алерты только сигнализируют.", 7.95, 5.65, 4.7, 0.65, 10.5, False, MUTED)
-footer(slide, 10)
+footer(slide, 11)
 
 # 11. Результаты
 slide = blank(prs)
@@ -591,7 +636,7 @@ bullets(
     1.75,
     12.5,
 )
-footer(slide, 11)
+footer(slide, 12)
 
 # 12. Ограничения и развитие
 slide = blank(prs)
@@ -635,7 +680,7 @@ for number, name, caption in route:
 
 text(slide, "Главный результат: система не «красит графики», а доводит сигнал до проверяемого решения.", 0.7, 5.85, 11.9, 0.4, 13.5, True, TEAL)
 text(slide, "Следующий уровень зрелости — Model Card, Runbook и утверждённый регламент переобучения; они уже добавлены в docs/.", 0.7, 6.35, 11.9, 0.35, 10.5, False, MUTED)
-footer(slide, 12)
+footer(slide, 13)
 
 # 13. Финал
 slide = blank(prs)
@@ -684,7 +729,7 @@ bullets(
     11.5,
     RGBColor(226, 232, 240),
 )
-footer(slide, 13, dark=True)
+footer(slide, 14, dark=True)
 
 prs.save(OUT)
 print(f"saved: {OUT}")
