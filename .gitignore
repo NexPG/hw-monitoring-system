@@ -37,6 +37,7 @@ Desktop.ini
 
 # Локальные данные Grafana (если появятся при монтировании)
 monitoring/grafana/data/
+monitoring/prometheus-data/
 
 # ВАЖНО: docs/screenshots/ НЕ игнорируется — скриншоты нужны для README.
 # node_modules на случай frontend-экспериментов

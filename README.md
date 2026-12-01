@@ -52,12 +52,15 @@ src/hwmon/
   psi.py                          Top-5 PSI (стабильность распределений)
   fairness.py                     Fairlearn-метрики по sex
   simulate.py                     обработка одного батча
+  demo_history.py                 длинная демо-история (30 дней)
   store.py                        SQLite-хранилище
   prom_export.py                  экспорт метрик в Pushgateway
 monitoring/
   prometheus/                     конфиг и правила алертов
   grafana/                        provisioning + JSON-дашборд
+  prometheus-data/                TSDB-блоки для backfill (генерируется)
 docker-compose.yml                Prometheus + Pushgateway + Grafana
+scripts/backfill_prometheus.py    загрузка истории в Prometheus
 docs/MODEL_CARD.md                паспорт модели
 docs/RUNBOOK.md                   регламент реакции на алерты
 docs/HW_Monitoring_Presentation.pptx  презентация проекта
@@ -129,10 +132,10 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 
 ## Скриншоты
 
-Скриншоты сняты на демонстрационном состоянии: последний батч —
-`combined`, F1 = 0.521, дрифт = 92%, два алерта в статусе `FIRING`.
-Отдельно показаны чистый батч и сдвиг `age`, чтобы был виден контраст
-«норма → дрифт».
+Скриншоты сняты на 30-дневной демонстрационной истории: 30 батчей,
+несколько эпизодов дрифта, последний батч — `combined`. F1 = 0.503,
+дрифт = 92%, в Prometheus два активных алерта. Отдельно показаны
+чистый батч и сдвиг `age` из короткого контрольного прогона.
 
 ### Streamlit: обзор
 
@@ -140,18 +143,18 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 
 Что показано:
 
-- таймлайн фаз `#0 clean → #1 age_shift → #2 label_shift → #3 combined`;
-- KPI: F1 0.521 при reference 0.715, ROC AUC 0.930, дрифт 92%,
+- 30-дневная история, последние 8 батчей в таймлайне;
+- KPI: F1 0.503 при reference 0.715, ROC AUC 0.923, дрифт 92%,
   target drift, DP diff, positive rate 5%;
 - красная плашка сработавших триггеров;
-- график F1/ROC с красными зонами дрифта таргета;
+- график F1/ROC за 30 дней: несколько эпизодов падения и восстановления;
 - gauge F1 и дрифта с порогами;
-- столбцы доли дрифта по батчам;
+- линия доли дрифта по батчам с красной зоной событий;
 - «Что означает текущая фаза» — расшифровка текущего сценария.
 
-Здесь видно главный сюжет проекта: на чистом батче F1 ≈ 0.717, после
-сдвига классов падает до ≈ 0.505–0.521, а Evidently фиксирует дрифт у
-11 из 12 признаков.
+Здесь видно главный сюжет: модель долго работает штатно, затем несколько
+раз ловит сдвиг классов, F1 падает до ~0.50, а после восстановления
+возвращается к ~0.72.
 
 ### Streamlit: обзор, нижняя часть — PSI и распределения
 
@@ -159,17 +162,20 @@ powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 
 Что показано:
 
-- **Top-5 PSI**: `age` = 0.269 (сильный сдвиг), остальные признаки < 0.10;
+- **Top-5 PSI**: `age` = 0.240 (сильный сдвиг), остальные признаки < 0.10;
 - положительный класс: reference 23.9% → текущий 5.0%;
-- гистограмма возраста: reference 38.5 → текущий 42.0 (+3.5 года);
+- гистограмма возраста: reference 38.5 → текущий 41.7 (+3.1 года);
 - пояснение, почему accuracy обманчива при дисбалансе;
-- полная таблица батчей.
+- полная таблица 30 батчей.
 
 PSI здесь важен как **размер эффекта**: p-value Evidently показывает
 статистическую значимость, а PSI — величину сдвига. На больших батчах
 p-value ловит даже маленькие отличия.
 
-### Streamlit: чистый батч
+### Streamlit: чистый батч и age_shift
+
+Эти два скриншота сделаны на отдельном коротком прогоне — чтобы показать
+контраст «норма» и «сдвиг возраста» крупным планом.
 
 [![Streamlit — чистый батч](docs/screenshots/11_clean_overview.png)](docs/screenshots/11_clean_overview.png)
 
@@ -226,11 +232,11 @@ reference/current и статистическими тестами. Отчёт �
 
 Что показано:
 
-- DP diff = 0.090, EO diff = 0.100, DI = 0.210;
-- размеры групп Female / Male = 880 / 1620;
-- метрики по группам: selection rate (0.024 против 0.114), TPR, F1;
+- DP diff = 0.086, EO diff = 0.169, DI = 0.184;
+- размеры групп Female / Male = 972 / 1528;
+- метрики по группам: selection rate (0.020 против 0.106), TPR 47.8% / 64.7%;
 - наглядное сравнение Female/Male по selection rate, TPR и F1;
-- динамика DP/EO по батчам с линией порога 0.20.
+- динамика DP/EO по 30 батчам с линией порога 0.20.
 
 DI < 0.8 — учебный ориентир disparate impact, а не универсальный
 правовой порог. Видно, что модель заметно реже предсказывает `>50K`
@@ -270,7 +276,7 @@ DI < 0.8 — учебный ориентир disparate impact, а не унив�
 
 - панели триггеров `FIRING` / `OK` по F1, дрифту и fairness;
 - текущая фаза `Комбинированный`;
-- текущий F1 52.1% против reference 71.5%;
+- текущий F1 50.3% против reference 71.5%;
 - gauge F1 и дрифта с порогами;
 - графики F1/reference/ROC AUC, дрифта, fairness и F1 по полу.
 
@@ -332,6 +338,8 @@ Top-5 PSI, DI, live-статусы Prometheus, Model Card, Runbook и unit-те�
 
 ## Как воспроизвести дрифт и алерт
 
+### Короткий прогон (4 батча)
+
 1. Запустите Docker и создайте батчи:
 
    ```powershell
@@ -351,7 +359,7 @@ Top-5 PSI, DI, live-статусы Prometheus, Model Card, Runbook и unit-те�
 
 4. Кнопка **«Сгенерировать батч»** в сайдбаре делает то же самое без CLI.
 
-Ожидаемая картина (значения могут немного отличаться после полного обучения):
+Ожидаемая картина короткого прогона:
 
 | Батч | Фаза | F1 | Доля дрифта | Target drift | Комментарий |
 |------|------|----|-------------|--------------|-------------|
@@ -359,6 +367,27 @@ Top-5 PSI, DI, live-статусы Prometheus, Model Card, Runbook и unit-те�
 | 1 | `age_shift` | ~0.71 | ~25% | нет | Evidently ловит сдвиг `age` |
 | 2 | `label_shift` | ~0.50 | ~92% | да | F1 ниже порога → `ModelF1Low` |
 | 3 | `combined` | ~0.52 | ~92% | да | дрифт и падение качества вместе |
+
+### Длинная демо-история (30 дней)
+
+Чтобы графики выглядели как долго работающий сервис:
+
+```powershell
+# 1. Сгенерировать 30 батчей с датами за последние 30 дней
+.\.venv\Scripts\python.exe -m hwmon.demo_history --days 30
+
+# 2. Заполнить историю Prometheus (нужен остановленный Prometheus)
+docker compose stop prometheus
+.\.venv\Scripts\python.exe scripts\backfill_prometheus.py --clean --build
+docker compose up -d
+
+# 3. Отправить последний батч как live-метрики
+.\.venv\Scripts\python.exe -m hwmon.demo_history --push-only
+```
+
+В истории 30 батчей и несколько эпизодов дрифта: 12 срабатываний правил
+(6 по F1 и 6 по дрифту), 2 активных алерта на последнем батче. Grafana
+показывает 30 дней, Streamlit — всю историю и текущее состояние.
 
 Сброс истории батчей:
 
@@ -380,6 +409,10 @@ python -m hwmon.simulate --size 5000 --batches 2   # размер батча
 python -m hwmon.simulate --interval 8              # пауза между батчами для Prometheus
 python -m hwmon.simulate --no-push                 # без Prometheus
 python -m hwmon.simulate --reset                   # очистить батчи
+
+# длинная демо-история
+python -m hwmon.demo_history --days 30             # 30 батчей за 30 дней
+python -m hwmon.demo_history --push-only           # отправить последний батч
 ```
 
 ## Метрики в Prometheus
@@ -444,6 +477,7 @@ Pushgateway хранит только последнее значение, по�
 | `.venv/` | локальное виртуальное окружение |
 | `data/` | скачанный датасет, `monitoring.db` и снимки батчей |
 | `artifacts/` | обученная модель `.cbm`, метаданные и HTML-отчёты Evidently |
+| `monitoring/prometheus-data/` | TSDB-блоки Prometheus для backfill |
 | `*.db`, `*.db-wal`, `*.db-shm` | локальная база мониторинга |
 | `__pycache__/`, `*.egg-info/`, `.pytest_cache/` | кэш Python и сборки |
 | `.env`, `.streamlit/secrets.toml` | секреты и локальные настройки |

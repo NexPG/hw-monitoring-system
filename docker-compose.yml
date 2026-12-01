@@ -6,9 +6,12 @@ services:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus:/etc/prometheus:ro
+      - ./monitoring/prometheus-data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.retention.time=7d"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=90d"
+      - "--query.lookback-delta=24h"
 
   pushgateway:
     image: prom/pushgateway:latest

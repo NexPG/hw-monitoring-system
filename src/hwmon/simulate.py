@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import time
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
@@ -100,6 +101,8 @@ def run_batch(
     phase: Optional[str] = None,
     batch_size: int = BATCH_SIZE,
     push_metrics: bool = True,
+    timestamp: Optional[datetime] = None,
+    save_report: bool = True,
 ) -> Dict[str, Any]:
     """Полный цикл обработки одного батча. Возвращает сводку."""
     ensure_dirs()
@@ -131,6 +134,7 @@ def run_batch(
         current=batch,
         batch_id=batch_id,
         phase=phase,
+        save_report=save_report,
     )
 
     fairness = compute_fairness(
@@ -140,9 +144,11 @@ def run_batch(
     )
 
     report_file = drift.pop("report_file")
+    created_at = (timestamp or datetime.now(timezone.utc)).isoformat(timespec="seconds")
     row = {
         "batch_id": batch_id,
         "phase": phase,
+        "created_at": created_at,
         "n_rows": int(len(batch)),
         "positive_rate": float(batch[TARGET_COL].mean()),
         **metrics,

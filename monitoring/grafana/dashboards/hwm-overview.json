@@ -83,7 +83,9 @@
           },
           "expr": "hwm_alert_f1",
           "legendFormat": "F1 < 0.68",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Триггер: падение F1",
@@ -164,7 +166,9 @@
           },
           "expr": "hwm_alert_drift",
           "legendFormat": "дрифт > 30%",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Триггер: дрифт данных",
@@ -245,7 +249,9 @@
           },
           "expr": "hwm_alert_fairness",
           "legendFormat": "DP diff > 0.20",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Триггер: fairness",
@@ -344,7 +350,9 @@
           },
           "expr": "hwm_phase_id",
           "legendFormat": "фаза",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Текущая фаза",
@@ -405,7 +413,9 @@
           },
           "expr": "hwm_reference_f1",
           "legendFormat": "Reference F1",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         },
         {
           "datasource": {
@@ -414,7 +424,9 @@
           },
           "expr": "hwm_f1",
           "legendFormat": "Текущий F1",
-          "refId": "B"
+          "refId": "B",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "F1: текущий vs reference",
@@ -481,7 +493,9 @@
           },
           "expr": "hwm_f1",
           "legendFormat": "F1",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "F1 сейчас (порог 0.68)",
@@ -548,7 +562,9 @@
           },
           "expr": "hwm_drift_share",
           "legendFormat": "доля дрифта",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Дрифт сейчас (порог 30%)",
@@ -1073,7 +1089,9 @@
           },
           "expr": "hwm_target_drift",
           "legendFormat": "target drift",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Дрифт таргета",
@@ -1135,7 +1153,9 @@
           },
           "expr": "hwm_target_drift_pvalue",
           "legendFormat": "p-value",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "p-value дрифта таргета",
@@ -1197,7 +1217,9 @@
           },
           "expr": "hwm_f1_gap",
           "legendFormat": "reference − текущий",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Падение F1 относительно reference",
@@ -1259,7 +1281,9 @@
           },
           "expr": "hwm_batch_id",
           "legendFormat": "номер батча",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         },
         {
           "datasource": {
@@ -1268,7 +1292,9 @@
           },
           "expr": "hwm_batch_rows",
           "legendFormat": "строк",
-          "refId": "B"
+          "refId": "B",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Последний батч",
@@ -1310,7 +1336,7 @@
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-30d",
     "to": "now"
   },
   "timepicker": {},

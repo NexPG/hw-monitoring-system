@@ -93,6 +93,7 @@ def _run_evidently(
     reference: pd.DataFrame,
     current: pd.DataFrame,
     report_name: str,
+    save_report: bool = True,
 ) -> Dict[str, Any]:
     from evidently import Report
     from evidently.metrics import ValueDrift
@@ -110,8 +111,9 @@ def _run_evidently(
         ]
     )
     snapshot = report.run(reference_data=reference, current_data=current)
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    snapshot.save_html(str(REPORT_DIR / report_name))
+    if save_report:
+        REPORT_DIR.mkdir(parents=True, exist_ok=True)
+        snapshot.save_html(str(REPORT_DIR / report_name))
     return snapshot.dict()
 
 
@@ -120,6 +122,7 @@ def analyze_drift(
     current: pd.DataFrame,
     batch_id: int,
     phase: str,
+    save_report: bool = True,
 ) -> Dict[str, Any]:
     """Считает дрифт через Evidently и сохраняет HTML-отчёт.
 
@@ -135,7 +138,7 @@ def analyze_drift(
 
     report_name = f"drift_batch_{batch_id:03d}_{phase}.html"
     try:
-        snapshot = _run_evidently(ref, cur, report_name)
+        snapshot = _run_evidently(ref, cur, report_name, save_report=save_report)
     except Exception as exc:  # pragma: no cover - защита от смены API Evidently
         log.warning("Evidently не отработал (%s), считаю дрифт вручную", exc)
         snapshot = {}
@@ -221,5 +224,5 @@ def analyze_drift(
         "dataset_drift": bool(dataset_drift or False),
         "features": feature_rows,
         "target": target_result,
-        "report_file": report_name,
+        "report_file": report_name if save_report else None,
     }

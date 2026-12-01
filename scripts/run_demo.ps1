@@ -21,7 +21,16 @@ if (-not (Test-Path (Join-Path $root "artifacts\model.cbm"))) {
     & $python -m hwmon.train
 }
 
-Write-Host "Поднимаю Prometheus, Pushgateway и Grafana…" -ForegroundColor Cyan
+Write-Host "Генерирую 30-дневную историю мониторинга…" -ForegroundColor Cyan
+& $python -m hwmon.demo_history --days 30
+
+Write-Host "Поднимаю Docker…" -ForegroundColor Cyan
+docker compose up -d
+
+Write-Host "Собираю историю Prometheus (backfill)…" -ForegroundColor Cyan
+docker compose stop prometheus
+docker compose rm -f prometheus
+& $python scripts\backfill_prometheus.py --clean --build
 docker compose up -d
 
 Write-Host "Жду готовности Pushgateway…" -ForegroundColor Cyan
@@ -39,8 +48,7 @@ if (-not $ready) {
     Write-Warning "Pushgateway не ответил за 30 секунд. Метрики могут не дойти до Grafana."
 }
 
-Write-Host "Создаю батчи с дрифтом…" -ForegroundColor Cyan
-& $python -m hwmon.simulate --batches 4
+& $python -m hwmon.demo_history --push-only
 
 Write-Host ""
 Write-Host "Готово. Открываю дашборд: http://localhost:8501" -ForegroundColor Green

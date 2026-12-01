@@ -181,11 +181,18 @@ def chart_layout(
 
 def add_drift_bands(fig: go.Figure, df: pd.DataFrame) -> None:
     for _, row in df[df["phase"].isin(["label_shift", "combined"])].iterrows():
+        if "created_at" in df.columns:
+            timestamp = pd.to_datetime(row["created_at"])
+            x0 = timestamp - pd.Timedelta(hours=12)
+            x1 = timestamp + pd.Timedelta(hours=12)
+        else:
+            x0 = row["batch_id"] - 0.42
+            x1 = row["batch_id"] + 0.42
         fig.add_vrect(
-            x0=row["batch_id"] - 0.42,
-            x1=row["batch_id"] + 0.42,
+            x0=x0,
+            x1=x1,
             fillcolor="#fee2e2",
-            opacity=0.6,
+            opacity=0.5,
             layer="below",
             line_width=0,
         )
@@ -235,31 +242,34 @@ def render_phase_timeline(df: pd.DataFrame, latest_id: int) -> None:
 def make_quality_figure(df: pd.DataFrame, f1_threshold: float, reference_f1: Optional[float]) -> go.Figure:
     fig = go.Figure()
     add_drift_bands(fig, df)
+    custom = df[["batch_id", "phase"]].copy()
+    custom["phase"] = custom["phase"].map(phase_label)
+    custom = custom.to_numpy()
     fig.add_trace(
         go.Scatter(
-            x=df["batch_id"],
+            x=df["created_at"],
             y=df["f1"],
             mode="lines+markers",
             name="F1",
             line={"color": "#2563eb", "width": 2.5},
             marker={
-                "size": 11,
+                "size": 9,
                 "color": [PHASE_COLORS.get(p, "#64748b") for p in df["phase"]],
-                "line": {"width": 1.5, "color": "white"},
+                "line": {"width": 1.2, "color": "white"},
             },
-            customdata=df["phase"].map(phase_label),
-            hovertemplate="Батч %{x} · %{customdata}<br>F1: %{y:.3f}<extra></extra>",
+            customdata=custom,
+            hovertemplate="%{x|%d.%m} · батч %{customdata[0]} · %{customdata[1]}<br>F1: %{y:.3f}<extra></extra>",
         )
     )
     fig.add_trace(
         go.Scatter(
-            x=df["batch_id"],
+            x=df["created_at"],
             y=df["roc_auc"],
             mode="lines+markers",
             name="ROC AUC",
-            line={"color": "#0f766e", "width": 2},
-            marker={"size": 7, "color": "#0f766e"},
-            hovertemplate="Батч %{x}<br>ROC AUC: %{y:.3f}<extra></extra>",
+            line={"color": "#0f766e", "width": 1.8},
+            marker={"size": 6, "color": "#0f766e"},
+            hovertemplate="%{x|%d.%m}<br>ROC AUC: %{y:.3f}<extra></extra>",
         )
     )
     if reference_f1 is not None:
@@ -280,21 +290,33 @@ def make_quality_figure(df: pd.DataFrame, f1_threshold: float, reference_f1: Opt
         annotation_font_color="#b91c1c",
     )
     fig.update_yaxes(range=[0, 1], tickformat=".2f")
-    fig.update_xaxes(dtick=1)
+    fig.update_xaxes(tickformat="%d.%m")
     return chart_layout(fig, "Качество по батчам: красная зона — дрифт таргета", 360)
 
 
 def make_drift_figure(df: pd.DataFrame, drift_threshold: float) -> go.Figure:
-    plot_df = df.copy()
-    plot_df["phase_label"] = plot_df["phase"].map(phase_label)
-    fig = px.bar(
-        plot_df,
-        x="batch_id",
-        y="drift_share",
-        color="phase_label",
-        color_discrete_map={phase_label(p): c for p, c in PHASE_COLORS.items()},
-        text=plot_df["drift_share"].map(lambda v: f"{v:.0%}"),
-        labels={"batch_id": "Батч", "drift_share": "Доля дрифта", "phase_label": "Фаза"},
+    fig = go.Figure()
+    add_drift_bands(fig, df)
+    custom = df[["batch_id", "phase"]].copy()
+    custom["phase"] = custom["phase"].map(phase_label)
+    custom = custom.to_numpy()
+    fig.add_trace(
+        go.Scatter(
+            x=df["created_at"],
+            y=df["drift_share"],
+            mode="lines+markers",
+            name="Доля дрифта",
+            line={"color": "#dc2626", "width": 2.2, "shape": "linear"},
+            marker={
+                "size": 7,
+                "color": [PHASE_COLORS.get(p, "#64748b") for p in df["phase"]],
+                "line": {"width": 1, "color": "white"},
+            },
+            fill="tozeroy",
+            fillcolor="rgba(220, 38, 38, 0.08)",
+            customdata=custom,
+            hovertemplate="%{x|%d.%m} · батч %{customdata[0]} · %{customdata[1]}<br>дрифт: %{y:.0%}<extra></extra>",
+        )
     )
     fig.add_hline(
         y=drift_threshold,
@@ -304,29 +326,31 @@ def make_drift_figure(df: pd.DataFrame, drift_threshold: float) -> go.Figure:
         annotation_position="top left",
         annotation_font_color="#b91c1c",
     )
-    fig.update_traces(textposition="outside", textfont_size=11)
-    fig.update_yaxes(range=[0, 1.08], tickformat=".0%")
-    fig.update_xaxes(dtick=1)
-    return chart_layout(fig, "Доля признаков с дрифтом (Evidently)", 360)
+    fig.update_yaxes(range=[0, 1], tickformat=".0%")
+    fig.update_xaxes(tickformat="%d.%m")
+    return chart_layout(fig, "Доля признаков с дрифтом (Evidently)", 360, show_legend=False)
 
 
 def make_positive_rate_figure(df: pd.DataFrame, reference_rate: Optional[float]) -> go.Figure:
     fig = go.Figure()
     add_drift_bands(fig, df)
+    custom = df[["batch_id", "phase"]].copy()
+    custom["phase"] = custom["phase"].map(phase_label)
+    custom = custom.to_numpy()
     fig.add_trace(
         go.Scatter(
-            x=df["batch_id"],
+            x=df["created_at"],
             y=df["positive_rate"],
             mode="lines+markers",
             name="Positive rate",
             line={"color": "#7c3aed", "width": 2.5},
             marker={
-                "size": 10,
+                "size": 8,
                 "color": [PHASE_COLORS.get(p, "#64748b") for p in df["phase"]],
-                "line": {"width": 1.5, "color": "white"},
+                "line": {"width": 1.2, "color": "white"},
             },
-            customdata=df["phase"].map(phase_label),
-            hovertemplate="Батч %{x} · %{customdata}<br>positive rate: %{y:.1%}<extra></extra>",
+            customdata=custom,
+            hovertemplate="%{x|%d.%m} · батч %{customdata[0]} · %{customdata[1]}<br>positive rate: %{y:.1%}<extra></extra>",
         )
     )
     if reference_rate is not None:
@@ -338,7 +362,7 @@ def make_positive_rate_figure(df: pd.DataFrame, reference_rate: Optional[float])
             annotation_position="top left",
         )
     fig.update_yaxes(range=[0, 1], tickformat=".0%")
-    fig.update_xaxes(dtick=1)
+    fig.update_xaxes(tickformat="%d.%m")
     return chart_layout(fig, "Сдвиг таргета: доля positive", 330)
 
 
@@ -539,6 +563,7 @@ def make_alert_heatmap(
     drift_threshold: float,
     dp_threshold: float,
 ) -> go.Figure:
+    df = df.tail(15).reset_index(drop=True)
     rules = [
         ("F1 < порога", [bool(row["f1"] < f1_threshold) for _, row in df.iterrows()]),
         ("Дрифт > 30%", [bool(row["drift_share"] > drift_threshold) for _, row in df.iterrows()]),
@@ -596,22 +621,22 @@ def make_fairness_timeline(df: pd.DataFrame, dp_threshold: float) -> go.Figure:
     add_drift_bands(fig, df)
     fig.add_trace(
         go.Scatter(
-            x=df["batch_id"],
+            x=df["created_at"],
             y=df["dp_diff"],
             mode="lines+markers",
             name="DP diff",
             line={"color": "#dc2626", "width": 2.5},
-            marker={"size": 8},
+            marker={"size": 7},
         )
     )
     fig.add_trace(
         go.Scatter(
-            x=df["batch_id"],
+            x=df["created_at"],
             y=df["eo_diff"],
             mode="lines+markers",
             name="EO diff",
             line={"color": "#f59e0b", "width": 2},
-            marker={"size": 7},
+            marker={"size": 6},
         )
     )
     fig.add_hline(
@@ -622,7 +647,7 @@ def make_fairness_timeline(df: pd.DataFrame, dp_threshold: float) -> go.Figure:
         annotation_position="top left",
     )
     fig.update_yaxes(range=[0, 1], tickformat=".2f")
-    fig.update_xaxes(dtick=1)
+    fig.update_xaxes(tickformat="%d.%m")
     return chart_layout(fig, "Разрывы справедливости по батчам", 330)
 
 
@@ -750,6 +775,7 @@ tab_overview, tab_drift, tab_fairness, tab_alerts, tab_model = st.tabs(
 )
 
 df_batches = pd.DataFrame(batches)
+df_batches["created_at"] = pd.to_datetime(df_batches["created_at"], utc=True)
 batch_df = load_batch_snapshot(int(latest["batch_id"]))
 reference_df = load_reference()
 psi_df = (
@@ -866,9 +892,9 @@ with tab_overview:
     with right:
         st.markdown("#### Почему accuracy обманчива")
         st.markdown(
-            "На `label_shift` доля `>50K` падает до 5%, accuracy вырастает "
-            "до 93.7%, но F1 падает до 0.505: модель почти всё относит "
-            "к «нет дохода». Поэтому мониторим F1, а не accuracy."
+            f"На `label_shift` доля `>50K` падает до 5%, accuracy вырастает "
+            f"до {latest['accuracy']:.1%}, но F1 падает до {latest['f1']:.3f}: "
+            "модель почти всё относит к «нет дохода». Поэтому мониторим F1, а не accuracy."
         )
         st.caption(
             "PSI показывает силу сдвига, p-value Evidently — статистическую "
